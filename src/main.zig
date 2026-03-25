@@ -2,11 +2,10 @@ const std = @import("std");
 const hello_zig = @import("hello_zig");
 
 pub fn main() !void {
-    const x = hello_zig.add(1, 2);
+    const x = 2;
 
     // Prints to stderr, ignoring potential errors.
     std.debug.print("All your {s} are belong to us: {}.\n", .{ "codebase", x });
-    try hello_zig.bufferedPrint();
 }
 
 test "simple test" {
