@@ -1,29 +1,32 @@
 const std = @import("std");
-const hello_zig = @import("hello_zig");
+const assert = std.debug.assert;
+const debug_print = std.debug.print;
+
+const lib = @import("hello_zig");
 
 pub fn main() !void {
-    const x = 2;
+    var dbga = std.heap.DebugAllocator(.{}) // Pass empty struct literal to use defaults
+        .init; // Need the init to turn a type into a value
+    defer _ = dbga.deinit(); // Needed to detect leaks
 
-    // Prints to stderr, ignoring potential errors.
-    std.debug.print("All your {s} are belong to us: {}.\n", .{ "codebase", x });
-}
+    // Turn the allocator into a dynamically dispatched "standard memory allocation interface"
+    // Sorta like Rust's trait objects; i.e. `let allocator = &dyn Allocator`.
+    const allocator = dbga.allocator();
 
-test "simple test" {
-    const gpa = std.testing.allocator;
-    var list: std.ArrayList(i32) = .empty;
-    defer list.deinit(gpa); // Try commenting this out and see if zig detects the memory leak!
+    // `try value` = sugar for `value catch |err| return err`
+    // Sorta like Rust's `?` operator
+    var rc = try lib.Rc.new(12, allocator);
 
-    try list.append(gpa, 42);
-    try std.testing.expectEqual(@as(i32, 42), list.pop());
-}
+    // Sorta like Rust's `.unwrap()` - assumed not to be an error
+    defer rc.unref() catch unreachable; // Should destroy the Rc
 
-test "fuzz example" {
-    const Context = struct {
-        fn testOne(context: @This(), input: []const u8) anyerror!void {
-            _ = context;
-            // Try passing `--fuzz` to `zig build test` and see if it manages to fail this test case!
-            try std.testing.expect(!std.mem.eql(u8, "canyoufindme", input));
-        }
-    };
-    try std.testing.fuzz(Context{}, Context.testOne, .{});
+    {
+        // `value.?` = sugar for `value orelse unreachable`
+        // Sorta like Rust's `.unwrap()` too
+        const ptr = rc.ref().?;
+        defer rc.unref() catch unreachable; // Comment this out to cause a memory leak
+
+        // Wrap the values to be formatted into a struct (to mimic variadicity)
+        debug_print("Rc ref count: {}\nRc value: {}\n", .{ rc.ref_count(), ptr.* });
+    }
 }
