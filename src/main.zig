@@ -2,8 +2,10 @@ const std = @import("std");
 const hello_zig = @import("hello_zig");
 
 pub fn main() !void {
+    const x = hello_zig.add(1, 2);
+
     // Prints to stderr, ignoring potential errors.
-    std.debug.print("All your {s} are belong to us.\n", .{"codebase"});
+    std.debug.print("All your {s} are belong to us: {}.\n", .{ "codebase", x });
     try hello_zig.bufferedPrint();
 }
 
@@ -11,6 +13,7 @@ test "simple test" {
     const gpa = std.testing.allocator;
     var list: std.ArrayList(i32) = .empty;
     defer list.deinit(gpa); // Try commenting this out and see if zig detects the memory leak!
+
     try list.append(gpa, 42);
     try std.testing.expectEqual(@as(i32, 42), list.pop());
 }
